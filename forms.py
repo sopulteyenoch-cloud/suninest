@@ -1,88 +1,55 @@
 from django import forms
-from .models import Property, Enquiry, SUNYANI_AREAS, PROPERTY_TYPES
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from .models import User
 
 
-class PropertyForm(forms.ModelForm):
+class RegisterForm(UserCreationForm):
+    name = forms.CharField(
+        max_length=120,
+        widget=forms.TextInput(attrs={'class': 'form-control big', 'placeholder': 'Full name'}),
+    )
+    email = forms.EmailField(
+        widget=forms.EmailInput(attrs={'class': 'form-control big', 'placeholder': 'Email'}),
+    )
+    phone = forms.CharField(
+        max_length=30,
+        widget=forms.TextInput(attrs={'class': 'form-control big', 'placeholder': 'Phone number'}),
+    )
+    role = forms.ChoiceField(
+        choices=User.ROLE_CHOICES,
+        widget=forms.Select(attrs={'class': 'form-control big'}),
+    )
+    agency_name = forms.CharField(
+        required=False, max_length=150,
+        widget=forms.TextInput(attrs={'class': 'form-control big', 'placeholder': 'Agency name (agents only)'}),
+    )
+
     class Meta:
-        model = Property
-        fields = [
-            'title', 'type', 'area', 'landmark', 'description',
-            'rent_amount', 'rent_period', 'bedrooms', 'bathrooms',
-            'phone', 'whatsapp', 'image',
-        ]
-        widgets = {
-            'title': forms.TextInput(attrs={
-                'class': 'form-control big',
-                'placeholder': 'e.g. Nice single room near UENR',
-            }),
-            'type': forms.Select(attrs={'class': 'form-control big'}),
-            'area': forms.Select(attrs={'class': 'form-control big'}, choices=[('', 'Select area')] + [(a, a) for a in SUNYANI_AREAS]),
-            'landmark': forms.TextInput(attrs={
-                'class': 'form-control big',
-                'placeholder': 'Near market, school, etc. (optional)',
-            }),
-            'description': forms.Textarea(attrs={
-                'class': 'form-control',
-                'rows': 4,
-                'placeholder': 'Describe the room/house. Keep it simple.',
-            }),
-            'rent_amount': forms.NumberInput(attrs={
-                'class': 'form-control big',
-                'placeholder': 'Amount in GH₵',
-                'min': 1,
-            }),
-            'rent_period': forms.Select(attrs={'class': 'form-control big'}),
-            'bedrooms': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
-            'bathrooms': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
-            'phone': forms.TextInput(attrs={
-                'class': 'form-control big',
-                'placeholder': 'Your phone number',
-            }),
-            'whatsapp': forms.TextInput(attrs={
-                'class': 'form-control big',
-                'placeholder': 'WhatsApp number (if different)',
-            }),
-            'image': forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
-        }
+        model = User
+        fields = ['name', 'email', 'phone', 'role', 'agency_name', 'password1', 'password2']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['area'].choices = [('', 'Select Sunyani area')] + [(a, a) for a in SUNYANI_AREAS]
-        self.fields['type'].choices = [('', 'Select type')] + list(PROPERTY_TYPES)
+        self.fields['password1'].widget.attrs.update({'class': 'form-control big', 'placeholder': 'Password'})
+        self.fields['password2'].widget.attrs.update({'class': 'form-control big', 'placeholder': 'Confirm password'})
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.username = self.cleaned_data['email']
+        user.email = self.cleaned_data['email']
+        user.first_name = self.cleaned_data['name']
+        user.phone = self.cleaned_data['phone']
+        user.role = self.cleaned_data['role']
+        user.agency_name = self.cleaned_data.get('agency_name', '')
+        if commit:
+            user.save()
+        return user
 
 
-class EnquiryForm(forms.ModelForm):
-    class Meta:
-        model = Enquiry
-        fields = ['name', 'phone', 'message']
-        widgets = {
-            'name': forms.TextInput(attrs={'class': 'form-control big', 'placeholder': 'Your name'}),
-            'phone': forms.TextInput(attrs={'class': 'form-control big', 'placeholder': 'Your phone'}),
-            'message': forms.Textarea(attrs={
-                'class': 'form-control', 'rows': 3,
-                'placeholder': 'I am interested… (optional)',
-            }),
-        }
-
-
-class SearchForm(forms.Form):
-    q = forms.CharField(required=False, widget=forms.TextInput(attrs={
-        'class': 'form-control big',
-        'placeholder': 'Search street, landmark, keyword…',
-    }))
-    area = forms.ChoiceField(
-        required=False,
-        choices=[('', 'All areas')] + [(a, a) for a in SUNYANI_AREAS],
-        widget=forms.Select(attrs={'class': 'form-control big'}),
+class LoginForm(AuthenticationForm):
+    username = forms.CharField(
+        widget=forms.TextInput(attrs={'class': 'form-control big', 'placeholder': 'Email'}),
     )
-    type = forms.ChoiceField(
-        required=False,
-        choices=[('', 'All types')] + list(PROPERTY_TYPES),
-        widget=forms.Select(attrs={'class': 'form-control big'}),
+    password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'class': 'form-control big', 'placeholder': 'Password'}),
     )
-    min_price = forms.DecimalField(required=False, min_value=0, widget=forms.NumberInput(attrs={
-        'class': 'form-control', 'placeholder': 'Min GH₵',
-    }))
-    max_price = forms.DecimalField(required=False, min_value=0, widget=forms.NumberInput(attrs={
-        'class': 'form-control', 'placeholder': 'Max GH₵',
-    }))

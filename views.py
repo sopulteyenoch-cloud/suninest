@@ -1,151 +1,127 @@
+"""
+Paystack integration stubs — wire with real keys in production.
+"""
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Q
-from django.core.paginator import Paginator
-from django.views.decorators.http import require_POST
-from .models import Property, Enquiry
-from .forms import PropertyForm, EnquiryForm, SearchForm
-from social.poster import syndicate_property
+from django.conf import settings
+from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse, HttpResponse
+from django.utils import timezone
+from datetime import timedelta
+import uuid
+import requests
 
-
-def home(request):
-    form = SearchForm(request.GET or None)
-    qs = Property.objects.filter(status='approved')
-
-    if form.is_valid():
-        q = form.cleaned_data.get('q')
-        area = form.cleaned_data.get('area')
-        ptype = form.cleaned_data.get('type')
-        min_p = form.cleaned_data.get('min_price')
-        max_p = form.cleaned_data.get('max_price')
-        if q:
-            qs = qs.filter(
-                Q(title__icontains=q) | Q(description__icontains=q) |
-                Q(landmark__icontains=q) | Q(area__icontains=q)
-            )
-        if area:
-            qs = qs.filter(area=area)
-        if ptype:
-            qs = qs.filter(type=ptype)
-        if min_p is not None:
-            qs = qs.filter(rent_amount__gte=min_p)
-        if max_p is not None:
-            qs = qs.filter(rent_amount__lte=max_p)
-
-    featured = qs.filter(is_featured=True)[:6]
-    paginator = Paginator(qs, 12)
-    page = paginator.get_page(request.GET.get('page'))
-
-    return render(request, 'listings/home.html', {
-        'form': form,
-        'page_obj': page,
-        'featured': featured,
-        'total': qs.count(),
-    })
-
-
-def property_detail(request, slug):
-    prop = get_object_or_404(Property, slug=slug, status='approved')
-    # Increment views
-    Property.objects.filter(pk=prop.pk).update(views=prop.views + 1)
-    prop.refresh_from_db()
-
-    enquiry_form = EnquiryForm()
-    if request.method == 'POST':
-        enquiry_form = EnquiryForm(request.POST)
-        if enquiry_form.is_valid():
-            enq = enquiry_form.save(commit=False)
-            enq.property = prop
-            enq.save()
-            messages.success(request, 'Your message was sent! The owner will contact you.')
-            return redirect(prop.get_absolute_url())
-
-    return render(request, 'listings/property_detail.html', {
-        'prop': prop,
-        'enquiry_form': enquiry_form,
-    })
+from listings.models import Property
+from .models import Payment
 
 
 @login_required
-def dashboard(request):
-    props = Property.objects.filter(user=request.user).order_by('-created_at')
-    return render(request, 'listings/dashboard.html', {'props': props})
-
-
-@login_required
-def submit_property(request):
+def feature_listing(request, pk):
+    prop = get_object_or_404(Property, pk=pk, user=request.user)
     if request.method == 'POST':
-        form = PropertyForm(request.POST, request.FILES)
-        if form.is_valid():
-            prop = form.save(commit=False)
-            prop.user = request.user
-            prop.status = 'pending'
+        plan = request.POST.get('plan', 'featured_7d')
+        amount_ghs = settings.FEATURED_7D_GHS if plan == 'featured_7d' else settings.FEATURED_30D_GHS
+        amount_pesewas = amount_ghs * 100
+        reference = f"SN-{uuid.uuid4().hex[:12].upper()}"
+
+        payment = Payment.objects.create(
+            user=request.user,
+            property=prop,
+            email=request.user.email,
+            reference=reference,
+            plan_type=plan,
+            amount=amount_pesewas,
+        )
+
+        if not settings.PAYSTACK_SECRET_KEY:
+            # Demo mode: mark success immediately
+            payment.status = 'success'
+            payment.paid_at = timezone.now()
+            payment.save()
+            days = 7 if plan == 'featured_7d' else 30
+            prop.is_featured = True
+            prop.featured_until = timezone.now() + timedelta(days=days)
             prop.save()
-            messages.success(
-                request,
-                'Property submitted! Admin will review it soon. You will see it after approval.'
-            )
+            messages.success(request, f'Demo: Listing featured for {days} days!')
             return redirect('listings:dashboard')
-    else:
-        form = PropertyForm()
-    return render(request, 'listings/submit.html', {'form': form})
 
+        # Real Paystack init
+        headers = {
+            'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}',
+            'Content-Type': 'application/json',
+        }
+        payload = {
+            'email': request.user.email,
+            'amount': amount_pesewas,
+            'currency': 'GHS',
+            'reference': reference,
+            'callback_url': f"{settings.APP_URL}/payments/verify/",
+            'metadata': {'property_id': prop.id, 'plan': plan},
+        }
+        try:
+            resp = requests.post(
+                'https://api.paystack.co/transaction/initialize',
+                json=payload, headers=headers, timeout=15
+            )
+            data = resp.json()
+            if data.get('status'):
+                return redirect(data['data']['authorization_url'])
+            messages.error(request, data.get('message', 'Payment init failed'))
+        except Exception as e:
+            messages.error(request, f'Payment error: {e}')
+        return redirect('listings:dashboard')
 
-def how_it_works(request):
-    return render(request, 'listings/how_it_works.html')
-
-
-def partner(request):
-    return render(request, 'listings/partner.html')
-
-
-def privacy(request):
-    return render(request, 'listings/privacy.html')
-
-
-def terms(request):
-    return render(request, 'listings/terms.html')
-
-
-# Simple staff admin panel for approving listings
-@login_required
-def admin_panel(request):
-    if not request.user.is_staff:
-        messages.error(request, 'Access denied.')
-        return redirect('listings:home')
-    pending = Property.objects.filter(status='pending').order_by('-created_at')
-    recent = Property.objects.exclude(status='pending').order_by('-updated_at')[:20]
-    return render(request, 'admin_panel/dashboard.html', {
-        'pending': pending,
-        'recent': recent,
+    return render(request, 'payments/feature.html', {
+        'prop': prop,
+        'price_7d': settings.FEATURED_7D_GHS,
+        'price_30d': settings.FEATURED_30D_GHS,
+        'public_key': settings.PAYSTACK_PUBLIC_KEY,
     })
 
 
-@login_required
-@require_POST
-def admin_approve(request, pk):
-    if not request.user.is_staff:
-        messages.error(request, 'Access denied.')
-        return redirect('listings:home')
-    prop = get_object_or_404(Property, pk=pk)
-    action = request.POST.get('action')
-    if action == 'approve':
-        prop.status = 'approved'
-        prop.is_verified_listing = True
-        prop.save()
-        # Social auto-post
-        results = syndicate_property(prop)
-        messages.success(request, f'Approved and social post results: {results}')
-    elif action == 'reject':
-        prop.status = 'rejected'
-        prop.save()
-        messages.info(request, 'Listing rejected.')
-    elif action == 'feature':
-        from django.utils import timezone
-        from datetime import timedelta
-        prop.is_featured = True
-        prop.featured_until = timezone.now() + timedelta(days=7)
-        prop.save()
-        messages.success(request, 'Marked as featured for 7 days.')
-    return redirect('listings:admin_panel')
+def verify(request):
+    reference = request.GET.get('reference') or request.GET.get('trxref')
+    if not reference:
+        messages.error(request, 'No reference')
+        return redirect('listings:dashboard')
+
+    payment = get_object_or_404(Payment, reference=reference)
+    if payment.status == 'success':
+        messages.info(request, 'Already verified')
+        return redirect('listings:dashboard')
+
+    if not settings.PAYSTACK_SECRET_KEY:
+        messages.error(request, 'Paystack not configured')
+        return redirect('listings:dashboard')
+
+    headers = {'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}'}
+    try:
+        resp = requests.get(
+            f'https://api.paystack.co/transaction/verify/{reference}',
+            headers=headers, timeout=15
+        )
+        data = resp.json()
+        if data.get('status') and data['data']['status'] == 'success':
+            payment.status = 'success'
+            payment.paid_at = timezone.now()
+            payment.save()
+            prop = payment.property
+            days = 7 if payment.plan_type == 'featured_7d' else 30
+            prop.is_featured = True
+            prop.featured_until = timezone.now() + timedelta(days=days)
+            prop.save()
+            messages.success(request, f'Payment successful! Listing featured for {days} days.')
+        else:
+            payment.status = 'failed'
+            payment.save()
+            messages.error(request, 'Payment verification failed')
+    except Exception as e:
+        messages.error(request, str(e))
+    return redirect('listings:dashboard')
+
+
+@csrf_exempt
+def webhook(request):
+    # Basic webhook receiver — verify signature in production
+    return HttpResponse('ok')

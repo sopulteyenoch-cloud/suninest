@@ -10,75 +10,27 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
+        ('listings', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Property',
+            name='Payment',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('title', models.CharField(max_length=180)),
-                ('slug', models.SlugField(blank=True, max_length=210, unique=True)),
-                ('type', models.CharField(choices=[('single_room', 'Single Room'), ('chamber_hall', 'Chamber and Hall'), ('apartment', 'Apartment (2-3 Bed)'), ('house', 'Self-contained House'), ('shop', 'Shop / Store'), ('office', 'Office Space'), ('land', 'Land'), ('other', 'Other')], max_length=30)),
-                ('area', models.CharField(max_length=100)),
-                ('landmark', models.CharField(blank=True, max_length=180)),
-                ('description', models.TextField()),
-                ('rent_amount', models.DecimalField(decimal_places=2, max_digits=12)),
-                ('rent_period', models.CharField(choices=[('month', 'Per Month'), ('year', 'Per Year'), ('day', 'Per Day'), ('one_time', 'One-time')], default='month', max_length=20)),
-                ('bedrooms', models.PositiveSmallIntegerField(blank=True, null=True)),
-                ('bathrooms', models.PositiveSmallIntegerField(blank=True, null=True)),
-                ('phone', models.CharField(max_length=30)),
-                ('whatsapp', models.CharField(blank=True, max_length=30)),
-                ('image', models.ImageField(blank=True, null=True, upload_to='uploads/')),
-                ('gallery', models.JSONField(blank=True, default=list)),
-                ('status', models.CharField(choices=[('pending', 'Pending Review'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('rented', 'Rented')], default='pending', max_length=20)),
-                ('is_verified_listing', models.BooleanField(default=False)),
-                ('is_featured', models.BooleanField(default=False)),
-                ('featured_until', models.DateTimeField(blank=True, null=True)),
-                ('views', models.PositiveIntegerField(default=0)),
+                ('email', models.EmailField(max_length=254)),
+                ('reference', models.CharField(max_length=100, unique=True)),
+                ('plan_type', models.CharField(choices=[('featured_7d', 'Featured 7 Days'), ('featured_30d', 'Featured 30 Days')], default='featured_7d', max_length=20)),
+                ('amount', models.PositiveIntegerField()),
+                ('status', models.CharField(choices=[('initialized', 'Initialized'), ('success', 'Success'), ('failed', 'Failed')], default='initialized', max_length=20)),
+                ('paid_at', models.DateTimeField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='properties', to=settings.AUTH_USER_MODEL)),
+                ('property', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='payments', to='listings.property')),
+                ('user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='payments', to=settings.AUTH_USER_MODEL)),
             ],
             options={
-                'verbose_name_plural': 'Properties',
-                'ordering': ['-is_featured', '-created_at'],
-            },
-        ),
-        migrations.CreateModel(
-            name='Enquiry',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=120)),
-                ('phone', models.CharField(max_length=30)),
-                ('message', models.TextField(blank=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('property', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='enquiries', to='listings.property')),
-            ],
-            options={
-                'verbose_name_plural': 'Enquiries',
                 'ordering': ['-created_at'],
             },
-        ),
-        migrations.AddIndex(
-            model_name='property',
-            index=models.Index(fields=['status'], name='listings_pr_status_de90a3_idx'),
-        ),
-        migrations.AddIndex(
-            model_name='property',
-            index=models.Index(fields=['area'], name='listings_pr_area_3addb9_idx'),
-        ),
-        migrations.AddIndex(
-            model_name='property',
-            index=models.Index(fields=['type'], name='listings_pr_type_c25c4d_idx'),
-        ),
-        migrations.AddIndex(
-            model_name='property',
-            index=models.Index(fields=['rent_amount'], name='listings_pr_rent_am_b76b72_idx'),
-        ),
-        migrations.AddIndex(
-            model_name='property',
-            index=models.Index(fields=['is_featured'], name='listings_pr_is_feat_53f197_idx'),
         ),
     ]
