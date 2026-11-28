@@ -1,0 +1,9 @@
+{
+  "name": "SuniNest — Sunyani Rentals",
+  "short_name": "SuniNest",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d9488",
+  "theme_color": "#0d9488",
+  "description": "Find rooms and houses for rent in Sunyani, Ghana"
+}
