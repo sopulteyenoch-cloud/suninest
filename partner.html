@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Partner — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="wrap narrow animate-in">
+  <h1>Partner with SuniNest</h1>
+  <p>Agents and agencies in Sunyani can list many properties and grow visibility.</p>
+  <a class="btn btn-primary btn-lg" href="{% url 'accounts:register' %}">Register as Agent</a>
+</div>
+{% endblock %}

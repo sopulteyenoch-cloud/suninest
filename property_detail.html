@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}{{ prop.title }} — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap detail animate-in">
+  <div class="detail-main">
+    <div class="detail-img">
+      {% if prop.image %}
+        <img src="{{ prop.image.url }}" alt="{{ prop.title }}">
+      {% else %}
+        <div class="placeholder big">🏠</div>
+      {% endif %}
+      {% if prop.is_currently_featured %}<span class="badge badge-featured">FEATURED</span>{% endif %}
+      {% if prop.is_verified_listing %}<span class="badge badge-verified">✓ Verified listing</span>{% endif %}
+    </div>
+
+    <h1>{{ prop.title }}</h1>
+    <p class="price-lg">GH₵{{ prop.rent_amount|floatformat:0 }} <small>/ {{ prop.get_rent_period_display }}</small></p>
+    <p class="meta">📍 {{ prop.area }}{% if prop.landmark %} · Near {{ prop.landmark }}{% endif %} · {{ prop.get_type_display }}</p>
+
+    <div class="actions">
+      <a class="btn btn-whatsapp btn-lg" href="{{ prop.whatsapp_link }}" target="_blank" rel="noopener">
+        💬 Chat on WhatsApp
+      </a>
+      <a class="btn btn-outline btn-lg" href="tel:{{ prop.phone }}">📞 Call</a>
+    </div>
+
+    <div class="description">
+      <h2>About this space</h2>
+      <p>{{ prop.description|linebreaks }}</p>
+    </div>
+  </div>
+
+  <aside class="detail-side">
+    <div class="side-card">
+      <h3>Send a message</h3>
+      <form method="post">
+        {% csrf_token %}
+        {{ enquiry_form.as_p }}
+        <button type="submit" class="btn btn-primary btn-block">Send enquiry</button>
+      </form>
+    </div>
+    <div class="side-card small">
+      <p><strong>Views:</strong> {{ prop.views }}</p>
+      <p class="tiny">Always chat / call the owner yourself. SuniNest does not collect rent.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

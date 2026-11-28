@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Boost listing — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="wrap narrow animate-in">
+  <h1>Make your listing stand out</h1>
+  <p>Featured listings appear at the top like ads — more views, more chats.</p>
+  <p><strong>{{ prop.title }}</strong></p>
+  <form method="post">
+    {% csrf_token %}
+    <label class="plan">
+      <input type="radio" name="plan" value="featured_7d" checked>
+      7 days — GH₵{{ price_7d }}
+    </label>
+    <label class="plan">
+      <input type="radio" name="plan" value="featured_30d">
+      30 days — GH₵{{ price_30d }}
+    </label>
+    <button type="submit" class="btn btn-primary btn-lg btn-block">Pay with Paystack / MoMo</button>
+  </form>
+  <p class="tiny">Demo mode works without real keys. Add Paystack keys in .env for live payments.</p>
+</div>
+{% endblock %}

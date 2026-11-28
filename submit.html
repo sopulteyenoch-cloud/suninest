@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Add property — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap narrow animate-in">
+  <h1>Add your property</h1>
+  <p class="lead">Fill the simple form. Admin will check it. Then it appears for tenants.</p>
+
+  <form method="post" enctype="multipart/form-data" class="form-card">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label>{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="error">{{ field.errors }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary btn-lg btn-block">Submit for review</button>
+  </form>
+</div>
+{% endblock %}

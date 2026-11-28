@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}How it works — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="wrap narrow animate-in">
+  <h1>How SuniNest works</h1>
+  <ol class="steps">
+    <li><strong>Landlord or agent</strong> creates free account and adds property with photos.</li>
+    <li><strong>Admin</strong> reviews the listing (safety check).</li>
+    <li>When approved, listing goes live and can auto-post to Facebook, Instagram and more.</li>
+    <li><strong>Tenant</strong> searches, sees big clear cards, and chats owner on WhatsApp.</li>
+    <li>Optional: landlord pays small fee to make listing “Featured” (appears at top like an ad).</li>
+  </ol>
+  <a class="btn btn-primary btn-lg" href="{% url 'accounts:register' %}">Start listing free</a>
+</div>
+{% endblock %}

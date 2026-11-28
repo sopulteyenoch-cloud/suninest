@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <title>{% block title %}{{ APP_NAME }} — Rooms & Houses for Rent in Sunyani{% endblock %}</title>
+  <meta name="description" content="Find rooms, apartments, houses and shops for rent in Sunyani, Ghana. Direct WhatsApp with landlords.">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+  <meta name="theme-color" content="#0d9488">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="{% url 'listings:home' %}">🏠 {{ APP_NAME }}</a>
+    <nav class="nav">
+      <a href="{% url 'listings:home' %}">Search</a>
+      <a href="{% url 'listings:how_it_works' %}">How it works</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'listings:dashboard' %}">My listings</a>
+        <a class="btn btn-primary" href="{% url 'listings:submit' %}">+ Add property</a>
+        {% if user.is_staff %}<a href="{% url 'listings:admin_panel' %}">Admin</a>{% endif %}
+        <a href="{% url 'accounts:logout' %}">Logout</a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}">Login</a>
+        <a class="btn btn-primary" href="{% url 'accounts:register' %}">List free</a>
+      {% endif %}
+    </nav>
+    <button class="menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+  </header>
+
+  {% if messages %}
+  <div class="messages">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <p><strong>{{ APP_NAME }}</strong> — Sunyani rental marketplace</p>
+      <p>
+        <a href="{% url 'listings:how_it_works' %}">How it works</a> ·
+        <a href="{% url 'listings:partner' %}">Partner</a> ·
+        <a href="{% url 'listings:privacy' %}">Privacy</a> ·
+        <a href="{% url 'listings:terms' %}">Terms</a>
+      </p>
+      <p class="small">Made for landlords & tenants in Sunyani, Bono Region 🇬🇭</p>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

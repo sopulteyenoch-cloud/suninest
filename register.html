@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Register — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="wrap narrow animate-in">
+  <h1>Create free account</h1>
+  <p class="lead">Landlords & agents list properties free. Big simple form.</p>
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label>{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="error">{{ field.errors }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="btn btn-primary btn-lg btn-block">Create account</button>
+  </form>
+  <p class="center">Already have account? <a href="{% url 'accounts:login' %}">Login</a></p>
+</div>
+{% endblock %}

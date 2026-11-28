@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Admin panel — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<div class="wrap animate-in">
+  <h1>Admin review panel</h1>
+  <p>Approve listings → they go live and auto-post to social media.</p>
+
+  <h2>Pending ({{ pending|length }})</h2>
+  {% for p in pending %}
+  <div class="table-card">
+    <div class="tc-img">{% if p.image %}<img src="{{ p.image.url }}" alt="">{% else %}🏠{% endif %}</div>
+    <div class="tc-body">
+      <h3>{{ p.title }}</h3>
+      <p>{{ p.area }} · {{ p.get_type_display }} · GH₵{{ p.rent_amount }} · by {{ p.user }}</p>
+      <p class="tiny">{{ p.description|truncatewords:20 }}</p>
+    </div>
+    <div class="tc-actions">
+      <form method="post" action="{% url 'listings:admin_approve' p.pk %}" style="display:inline">
+        {% csrf_token %}
+        <button name="action" value="approve" class="btn btn-primary">✓ Approve + Post</button>
+        <button name="action" value="reject" class="btn btn-outline">Reject</button>
+      </form>
+    </div>
+  </div>
+  {% empty %}
+  <p>No pending listings.</p>
+  {% endfor %}
+
+  <h2 style="margin-top:2rem">Recent</h2>
+  {% for p in recent %}
+  <div class="table-card">
+    <div class="tc-body">
+      <h3>{{ p.title }}</h3>
+      <span class="status status-{{ p.status }}">{{ p.get_status_display }}</span>
+      {% if p.is_featured %}<span class="badge badge-featured">Featured</span>{% endif %}
+    </div>
+    <div class="tc-actions">
+      {% if p.status == 'approved' %}
+      <form method="post" action="{% url 'listings:admin_approve' p.pk %}">
+        {% csrf_token %}
+        <button name="action" value="feature" class="btn btn-outline">Boost 7d</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
